@@ -4,6 +4,8 @@ from __future__ import annotations
 from typing import Any
 
 SEED_ROWS: dict[str, list[dict[str, Any]]] = {
+    # 外部复核委派默认空仓：仅保留序号元数据记录，业务数据全部由流程产生。
+    "external_review": [{"id": 0, "seq": 0}],
     "contract": [{'id': 1,
   'status': '草稿',
   'pending': True,

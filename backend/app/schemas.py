@@ -29,3 +29,40 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class DelegationPayload(BaseModel):
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
+class ConfirmPayload(BaseModel):
+    target_evaluation_no: str
+    confirm_no: str
+    operator: str | None = None
+
+
+class SignPayload(BaseModel):
+    reviewer: str
+    opinion: str
+    request_no: str
+    contract_code: str | None = None
+    fragment_code: str | None = None
+    fragment_version: str | None = None
+    target_evaluation_no: str | None = None
+
+
+class HandoverPayload(BaseModel):
+    reviewer: str
+    packet_no: str | None = None
+
+
+class ScopeResult(BaseModel):
+    ok: bool
+    message: str
+    items: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class LedgerResult(BaseModel):
+    ok: bool
+    message: str
+    items: list[dict[str, Any]] = Field(default_factory=list)

@@ -68,3 +68,115 @@ export async function loadOverview(): Promise<OverviewResult> {
   if (!response.ok) throw new Error('运营概览读取失败')
   return await response.json()
 }
+
+/** 外部复核委派：内部登记/回收/确认，外部受托片段阅览/签字/交接。 */
+export type DelegationValues = {
+  合同编号: string
+  片段编号: string
+  片段版本: string
+  外部复核员: string
+  目标评估编号: string
+  风险意见: string
+}
+
+export type DelegationRow = {
+  id: number
+  委派编号: string
+  合同编号: string
+  片段编号: string
+  片段版本: string
+  外部复核员: string
+  目标评估编号: string
+  风险意见: string
+  status: string
+  签字编号: string | null
+  签字生效序号: number | null
+  撤权序号: number | null
+  交接时间: number | null
+  [field: string]: string | number | boolean | null | string[] | number[] | Record<string, unknown>[]
+}
+
+async function postJson<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const response = await request(path, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+  return await response.json()
+}
+
+export async function loadDelegationLedger(): Promise<DelegationRow[]> {
+  const response = await request('/api/external_review/ledger')
+  if (!response.ok) throw new Error('内部委派台账读取失败')
+  const payload = await response.json()
+  return (payload.items ?? []) as DelegationRow[]
+}
+
+export function createDelegation(values: DelegationValues): Promise<ActionResult> {
+  return postJson('/api/external_review/delegations', { values })
+}
+
+export function revokeDelegation(id: number): Promise<ActionResult> {
+  return postJson(`/api/external_review/delegations/${id}/revoke`, {})
+}
+
+export function confirmEvaluation(
+  id: number,
+  targetEvaluationNo: string,
+  confirmNo: string,
+): Promise<ActionResult> {
+  return postJson(`/api/external_review/delegations/${id}/confirm`, {
+    target_evaluation_no: targetEvaluationNo,
+    confirm_no: confirmNo,
+  })
+}
+
+export async function externalScope(reviewer: string): Promise<{
+  ok: boolean
+  message: string
+  items: DelegationRow[]
+}> {
+  const response = await request(
+    `/api/external_review/scope?reviewer=${encodeURIComponent(reviewer)}`,
+  )
+  if (!response.ok) throw new Error('受托片段读取失败')
+  return await response.json()
+}
+
+export async function externalGet(
+  id: number,
+  reviewer: string,
+): Promise<ActionResult & { entry: DelegationRow | null }> {
+  const response = await request(
+    `/api/external_review/delegations/${id}?reviewer=${encodeURIComponent(reviewer)}`,
+  )
+  return await response.json()
+}
+
+export function externalSign(
+  id: number,
+  reviewer: string,
+  opinion: string,
+  requestNo: string,
+  tuple: Partial<Pick<DelegationValues, '合同编号' | '片段编号' | '片段版本' | '目标评估编号'>> = {},
+): Promise<ActionResult> {
+  return postJson(`/api/external_review/delegations/${id}/sign`, {
+    reviewer,
+    opinion,
+    request_no: requestNo,
+    contract_code: tuple.合同编号 ?? null,
+    fragment_code: tuple.片段编号 ?? null,
+    fragment_version: tuple.片段版本 ?? null,
+    target_evaluation_no: tuple.目标评估编号 ?? null,
+  })
+}
+
+export function externalHandover(
+  id: number,
+  reviewer: string,
+  packetNo: string,
+): Promise<ActionResult> {
+  return postJson(`/api/external_review/delegations/${id}/handover`, {
+    reviewer,
+    packet_no: packetNo,
+  })
+}
